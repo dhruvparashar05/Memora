@@ -1,0 +1,334 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 240 10% 3.9%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    
+    --primary: 250 84% 54%;
+    --primary-foreground: 0 0% 98%;
+    
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    
+    --accent: 180 84% 45%;
+    --accent-foreground: 240 5.9% 10%;
+    
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 240 5.9% 10%;
+    
+    --radius: 0.75rem;
+
+    /* light mode gradients */
+    --gradient-1: rgba(99, 102, 241, 0.02);
+    --gradient-2: rgba(168, 85, 247, 0.02);
+    --gradient-3: rgba(6, 182, 212, 0.01);
+    --bg-color: #fafbfc;
+  }
+
+  .dark {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    
+    --card: 240 10% 6.9%;
+    --card-foreground: 0 0% 98%;
+    
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    
+    --primary: 250 84% 54%;
+    --primary-foreground: 0 0% 98%;
+    
+    --secondary: 270 84% 54%;
+    --secondary-foreground: 0 0% 98%;
+    
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    
+    --accent: 180 84% 45%;
+    --accent-foreground: 0 0% 98%;
+    
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 240 4.9% 83.9%;
+
+    /* dark mode gradients */
+    --gradient-1: rgba(99, 102, 241, 0.05);
+    --gradient-2: rgba(168, 85, 247, 0.05);
+    --gradient-3: rgba(6, 182, 212, 0.03);
+    --bg-color: #030303;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
+    background-color: var(--bg-color);
+    background-image: 
+      radial-gradient(at 0% 0%, var(--gradient-1) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, var(--gradient-2) 0px, transparent 50%),
+      radial-gradient(at 50% 100%, var(--gradient-3) 0px, transparent 50%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    transition: background-color 0.25s, color 0.25s;
+  }
+}
+
+/* =========================================================================
+   LIGHT MODE CSS OVERRIDES (Translates hardcoded dark classes to light theme)
+   ========================================================================= */
+html:not(.dark) {
+  .bg-\[\#030303\] {
+    background-color: #f8fafc !important; 
+  }
+  
+  .bg-\[\#08080c\] {
+    background-color: #ffffff !important; 
+  }
+
+  .bg-\[\#08080c\]\/30 {
+    background-color: rgba(255, 255, 255, 0.75) !important; 
+    border: 1px solid rgba(0, 0, 0, 0.07) !important;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.015) !important;
+  }
+
+  .bg-black\/40 {
+    background-color: rgba(255, 255, 255, 0.85) !important;
+  }
+
+  .bg-black\/20 {
+    background-color: rgba(0, 0, 0, 0.03) !important;
+  }
+
+  .border-white\/5 {
+    border-color: rgba(0, 0, 0, 0.08) !important;
+  }
+
+  .border-white\/10 {
+    border-color: rgba(0, 0, 0, 0.12) !important;
+  }
+
+  .divide-white\/5 > * {
+    border-color: rgba(0, 0, 0, 0.07) !important;
+  }
+
+  .text-white {
+    color: #0f172a !important; 
+  }
+
+  .text-gray-400 {
+    color: #475569 !important; 
+  }
+
+  .text-gray-500 {
+    color: #64748b !important;
+  }
+
+  code {
+    background-color: rgba(0, 0, 0, 0.05) !important;
+    color: #0f172a !important;
+  }
+
+  .hover\:bg-white\/\[0\.02\]:hover {
+    background-color: rgba(0, 0, 0, 0.03) !important;
+  }
+
+  .hover\:bg-white\/\[0\.03\]:hover {
+    background-color: rgba(0, 0, 0, 0.04) !important;
+  }
+
+  .hover\:bg-white\/5:hover {
+    background-color: rgba(0, 0, 0, 0.04) !important;
+  }
+
+  .hover\:text-white:hover {
+    color: #0f172a !important;
+  }
+
+  .bg-white\/\[0\.01\] {
+    background-color: rgba(0, 0, 0, 0.01) !important;
+  }
+
+  .bg-white\/\[0\.02\] {
+    background-color: rgba(0, 0, 0, 0.015) !important;
+  }
+
+  .bg-white\/\[0\.04\] {
+    background-color: rgba(0, 0, 0, 0.025) !important;
+  }
+
+  input::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  .react-flow__background {
+    background-color: #f8fafc !important;
+  }
+
+  .react-flow__edge-path {
+    stroke: rgba(0, 0, 0, 0.15) !important;
+  }
+
+  .react-flow__controls {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+  }
+
+  .react-flow__controls-button {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+    fill: #1e293b !important;
+    color: #1e293b !important;
+  }
+
+  .react-flow__controls-button:hover {
+    background: rgba(0, 0, 0, 0.04) !important;
+  }
+
+  .glassmorphism {
+    background: rgba(255, 255, 255, 0.7) !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  }
+
+  .glassmorphism-card {
+    background: rgba(255, 255, 255, 0.6) !important;
+    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.03) !important;
+  }
+
+  .glassmorphism-card:hover {
+    border-color: rgba(99, 102, 241, 0.35) !important;
+    box-shadow: 0 8px 32px 0 rgba(99, 102, 241, 0.05) !important;
+  }
+
+  .bg-neutral-800 {
+    background-color: #cbd5e1 !important; 
+  }
+
+  .bg-neutral-900 {
+    background-color: #f1f5f9 !important;
+  }
+
+  .hover\:bg-neutral-800:hover {
+    background-color: #e2e8f0 !important;
+  }
+
+  .bg-neutral-900\/20 {
+    background-color: rgba(0, 0, 0, 0.02) !important;
+  }
+}
+
+/* Glassmorphism utility */
+.glassmorphism {
+  background: rgba(10, 10, 12, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.glassmorphism-card {
+  background: rgba(15, 15, 20, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glassmorphism-card:hover {
+  border-color: rgba(99, 102, 241, 0.25);
+  box-shadow: 0 8px 32px 0 rgba(99, 102, 241, 0.08);
+  transform: translateY(-2px);
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* React Flow custom styling to match dark mode theme */
+.react-flow__node {
+  border-radius: 12px !important;
+  border: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.react-flow__edge-path {
+  stroke: rgba(255, 255, 255, 0.15) !important;
+  stroke-width: 2 !important;
+}
+
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke-dasharray: 5;
+  animation: dash 1s linear infinite;
+}
+
+@keyframes dash {
+  from {
+    stroke-dashoffset: 10;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.react-flow__controls {
+  background: rgba(10, 10, 12, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
+
+.react-flow__controls-button {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  fill: #fff !important;
+  color: #fff !important;
+}
+
+.react-flow__controls-button:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.react-flow__background {
+  background-color: #030303 !important;
+}

@@ -39,16 +39,27 @@ const Dashboard = () => {
   const totalDecisions = decisions.filter(d => d.status === "Active").length;
   const openConflictsCount = conflicts.filter(c => c.status === "Still Open").length;
 
-  // Chart Data: Meeting volume over past dates
-  const meetingVolumeData = [
-    { name: "Mon", count: 1, duration: 45 },
-    { name: "Tue", count: 2, duration: 90 },
-    { name: "Wed", count: 1, duration: 30 },
-    { name: "Thu", count: 3, duration: 120 },
-    { name: "Fri", count: 1, duration: 50 },
-    { name: "Sat", count: 0, duration: 0 },
-    { name: "Sun", count: 0, duration: 0 }
-  ];
+  // Chart Data: Real meeting volume over past days
+  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dayCounts = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+  const dayDurations = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+
+  meetings.forEach(m => {
+    const d = new Date(m.date);
+    if (!isNaN(d.getDay())) {
+      const dayName = daysOfWeek[d.getDay()];
+      if (dayCounts[dayName] !== undefined) {
+        dayCounts[dayName] = (dayCounts[dayName] || 0) + 1;
+        dayDurations[dayName] = (dayDurations[dayName] || 0) + (m.duration || 45);
+      }
+    }
+  });
+
+  const meetingVolumeData = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(name => ({
+    name,
+    count: dayCounts[name],
+    duration: dayDurations[name]
+  }));
 
   // Chart Data: Tasks stats
   const taskStatsData = [
@@ -306,13 +317,14 @@ const Dashboard = () => {
 
             <div className="space-y-3">
               {calendarEvents.filter(e => {
-                // Seed date matches today (August 21, 2026)
-                const d = new Date(e.start_time);
-                return d.getDate() === 21 && d.getMonth() === 7 && d.getFullYear() === 2026;
+                const eventDate = new Date(e.start_time);
+                const now = new Date();
+                return eventDate.toDateString() === now.toDateString();
               }).length > 0 ? (
                 calendarEvents.filter(e => {
-                  const d = new Date(e.start_time);
-                  return d.getDate() === 21 && d.getMonth() === 7 && d.getFullYear() === 2026;
+                  const eventDate = new Date(e.start_time);
+                  const now = new Date();
+                  return eventDate.toDateString() === now.toDateString();
                 }).map(e => (
                   <div key={e.id} className="p-3.5 rounded-xl border border-white/5 bg-white/[0.01] flex items-center justify-between gap-4">
                     <div className="overflow-hidden">
@@ -402,7 +414,10 @@ const Dashboard = () => {
                     <div className="absolute -left-[16px] top-1.5 h-2 w-2 rounded-full bg-emerald-500 border border-emerald-400"></div>
                     <p className="font-semibold text-white line-clamp-2 leading-relaxed">{d.decision}</p>
                     <span className="text-[9px] text-gray-500 mt-0.5 block font-semibold uppercase tracking-wider">
-                      {new Date(d.decision_date || d.created_at).toLocaleDateString(undefined, { dateStyle: "short" })}
+                      {(() => {
+                        const dt = new Date(d.decision_date || d.created_at);
+                        return isNaN(dt.getTime()) ? "Recent" : dt.toLocaleDateString(undefined, { dateStyle: "short" });
+                      })()}
                     </span>
                   </div>
                 ))

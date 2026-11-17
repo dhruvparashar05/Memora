@@ -202,13 +202,19 @@ const MeetingDetails = () => {
 
   // Generate speaker styling helper
   const getSpeakerStyle = (speaker) => {
-    const sp = speaker.toLowerCase();
-    if (sp.includes("speaker 1")) return { bg: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20", label: "David Miller" };
-    if (sp.includes("speaker 2")) return { bg: "bg-purple-500/10 text-purple-400 border-purple-500/20", label: "Alice Smith" };
-    if (sp.includes("speaker 3")) return { bg: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20", label: "John Doe" };
-    if (sp.includes("speaker 4")) return { bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20", label: "Bob Johnson" };
-    if (sp.includes("speaker 5")) return { bg: "bg-amber-500/10 text-amber-400 border-amber-500/20", label: "Sarah Jenkins" };
-    return { bg: "bg-gray-500/10 text-gray-400 border-gray-500/20", label: speaker };
+    const colors = [
+      "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
+      "bg-purple-500/10 text-purple-400 border-purple-500/20",
+      "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
+      "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+      "bg-amber-500/10 text-amber-400 border-amber-500/20",
+      "bg-pink-500/10 text-pink-400 border-pink-500/20"
+    ];
+    let hash = 0;
+    const str = speaker || "Speaker";
+    for (let i = 0; i < str.length; i++) hash += str.charCodeAt(i);
+    const color = colors[Math.abs(hash) % colors.length];
+    return { bg: color, label: speaker };
   };
 
   // Run Catch Me Up feature
@@ -220,10 +226,11 @@ const MeetingDetails = () => {
     if (settings.geminiApiKey || hasServerKey) {
       try {
         const clientGemini = getGeminiClient(settings.geminiApiKey);
-        const model = clientGemini.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const model = clientGemini.getGenerativeModel({ model: "gemini-2.5-flash" });
+        const currentUserName = user?.user_metadata?.name || user?.email || "Team Member";
         const prompt = `
           The user missed this meeting called "${meeting.title}" held on ${meeting.date}.
-          The user's name is "${user?.user_metadata?.name || "David Miller"}".
+          The user's name is "${currentUserName}".
           Here is the transcript:
           ${meeting.transcript}
 
@@ -240,7 +247,7 @@ const MeetingDetails = () => {
           Highlight any changes, updates, delays, or pivots compared to previous decisions.
           
           ### 📝 WHAT DO I NEED TO DO
-          Highlight tasks specifically assigned to the user (${user?.user_metadata?.name || "David Miller"}). If none, say so.
+          Highlight tasks specifically assigned to the user (${currentUserName}). If none, say so.
           
           ### 🚀 WHAT'S NEXT
           Outline upcoming deadlines, deliverables, and next steps for the team.
@@ -257,16 +264,16 @@ const MeetingDetails = () => {
         }
       } catch (e) {
         console.warn("Gemini catch up request failed, using simulation briefs", e);
-        await generateMockCatchUp();
+        await runSimulationCatchUp();
       }
     } else {
-      await generateMockCatchUp();
+      await runSimulationCatchUp();
     }
     setIsCatchingUp(false);
   };
 
-  const generateMockCatchUp = () => {
-    const userName = user?.user_metadata?.name || "David Miller";
+  const runSimulationCatchUp = async () => {
+    const userName = user?.user_metadata?.name || user?.email || "Team Member";
     const userTasks = meetingActions
       .filter(a => a.assignee.toLowerCase().includes(userName.toLowerCase()))
       .map(a => `* **${a.task}** (Due: ${a.deadline || "N/A"})`)
@@ -307,7 +314,7 @@ Review the assigned tasks and complete schema drafts so coding files can be orga
       try {
         const clientGemini = getGeminiClient(settings.geminiApiKey);
         const jsonModel = clientGemini.getGenerativeModel({
-          model: "gemini-1.5-flash",
+          model: "gemini-2.5-flash",
           generationConfig: { responseMimeType: "application/json" }
         });
         const prompt = `
@@ -369,7 +376,7 @@ ${actionItemsList || "• No pending action items."}
 Please complete your assigned tasks before the noted deadlines. Let's sync up in our next checkpoint.
 
 Best,
-${user?.user_metadata?.name || "David Miller"}`;
+${user?.user_metadata?.name || user?.email || "Team Member"}`;
 
         setFollowupSubject(subject);
         setFollowupContent(content);

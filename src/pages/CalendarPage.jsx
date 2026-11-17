@@ -27,7 +27,7 @@ const CalendarPage = () => {
     return localStorage.getItem("memora_gcal_connected") === "true";
   });
   const [activeView, setActiveView] = useState("Month"); // "Month" | "Week" | "Day" | "Upcoming"
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 7, 21)); // Seeding to August 21, 2026 to align with mock data
+  const [currentDate, setCurrentDate] = useState(() => new Date());
 
   const handleConnect = () => {
     localStorage.setItem("memora_gcal_connected", "true");

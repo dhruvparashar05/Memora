@@ -159,7 +159,7 @@ const AISearch = () => {
                     <div className="space-y-4">
                       <div className="flex items-center gap-2 border-b border-white/5 pb-2 mb-2">
                         <Sparkles className="h-4.5 w-4.5 text-indigo-400 fill-indigo-400/10" />
-                        <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">MindMind AI Engine</span>
+                        <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Memora AI Engine</span>
                       </div>
                       <div className="space-y-3">
                         {msg.answer.split("\n\n").map((para, pIdx) => {
@@ -192,7 +192,9 @@ const AISearch = () => {
                           <FileText className="h-4 w-4 text-indigo-400" />
                           <div>
                             <span className="font-semibold text-white block">{cite.title}</span>
-                            <span className="text-[9px] text-gray-600 block">{new Date(cite.date).toLocaleDateString()}</span>
+                            <span className="text-[9px] text-gray-600 block">
+                              {cite.date ? new Date(cite.date).toLocaleDateString() : "Meeting Record"}
+                            </span>
                           </div>
                         </div>
                       ))}

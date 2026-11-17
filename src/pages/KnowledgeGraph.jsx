@@ -94,6 +94,9 @@ const KnowledgeGraph = () => {
       const layouted = getLayoutedElements(formattedNodes, formattedEdges);
       setNodes(layouted.nodes);
       setEdges(layouted.edges);
+    } else {
+      setNodes([]);
+      setEdges([]);
     }
   }, [contextNodes, contextEdges, setNodes, setEdges]);
 
@@ -194,11 +197,11 @@ const KnowledgeGraph = () => {
       });
 
       projectStats = {
-        meetings: meetingsList.length > 0 ? meetingsList.length : 12,
-        decisions: decisionsCount > 0 ? decisionsCount : 8,
-        tasks: tasksCount > 0 ? tasksCount : 17,
-        people: peopleList.size > 0 ? peopleList.size : 6,
-        conflicts: conflictsCount > 0 ? conflictsCount : 2
+        meetings: meetingsList.length,
+        decisions: decisionsCount,
+        tasks: tasksCount,
+        people: peopleList.size,
+        conflicts: conflictsCount
       };
     }
 
@@ -215,18 +218,20 @@ const KnowledgeGraph = () => {
     <div className="h-[calc(100vh-140px)] w-full border border-white/5 rounded-2xl bg-[#030303] overflow-hidden relative select-none">
       
       {/* Node Search Bar */}
-      <div className="absolute top-4 left-4 z-20 flex gap-2 w-full max-w-xs">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4.5 w-4.5 text-gray-500" />
-          <input
-            type="text"
-            placeholder="Search nodes..."
-            value={searchTerm}
-            onChange={handleSearch}
-            className="w-full bg-black/70 border border-white/5 rounded-xl py-2 pl-9 pr-4 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500/50 backdrop-blur-md"
-          />
+      {nodes.length > 0 && (
+        <div className="absolute top-4 left-4 z-20 flex gap-2 w-full max-w-xs">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-2.5 h-4.5 w-4.5 text-gray-500" />
+            <input
+              type="text"
+              placeholder="Search nodes..."
+              value={searchTerm}
+              onChange={handleSearch}
+              className="w-full bg-black/70 border border-white/5 rounded-xl py-2 pl-9 pr-4 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500/50 backdrop-blur-md"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* React Flow Canvas */}
       <div className="h-full w-full">
@@ -251,8 +256,20 @@ const KnowledgeGraph = () => {
             />
           </ReactFlow>
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-gray-500 text-xs font-semibold">
-            Preparing graph visualization...
+          <div className="flex flex-col h-full w-full items-center justify-center text-center p-8">
+            <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4">
+              <Sparkles className="h-6 w-6" />
+            </div>
+            <h3 className="text-base font-bold text-white mb-1.5">No meeting knowledge yet</h3>
+            <p className="text-xs text-gray-500 max-w-md mb-5 leading-relaxed">
+              Upload your first meeting to build your organizational memory.
+            </p>
+            <Link
+              to="/app/upload"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-all shadow-lg"
+            >
+              Upload Meeting
+            </Link>
           </div>
         )}
       </div>

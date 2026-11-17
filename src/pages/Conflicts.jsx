@@ -230,8 +230,22 @@ const Conflicts = () => {
         ) : (
           <div className="col-span-2 text-center py-20 border border-dashed border-white/5 rounded-2xl text-gray-500 flex flex-col items-center justify-center">
             <Inbox className="h-8 w-8 text-gray-600 mb-3" />
-            <p className="text-sm font-semibold">No contradictions detected</p>
-            <p className="text-xs text-gray-600 mt-1">Excellent! No contradictions or conflicts are listed in this status.</p>
+            <p className="text-sm font-semibold">
+              {conflicts.length === 0 ? "No potential conflicts detected." : "No conflicts in this status"}
+            </p>
+            <p className="text-xs text-gray-600 mt-1 max-w-sm">
+              {conflicts.length === 0
+                ? "When meetings contain contradictory statements about responsibilities, deadlines, or scope, Memora flags them here."
+                : "No items currently match the selected status filter."}
+            </p>
+            {conflicts.length === 0 && (
+              <Link
+                to="/app/upload"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-all shadow-lg"
+              >
+                Upload Meeting
+              </Link>
+            )}
           </div>
         )}
       </div>

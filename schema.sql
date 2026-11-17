@@ -30,6 +30,10 @@ create table if not exists public.meetings (
   audio_url text,
   transcript text not null,
   summary jsonb not null, -- Stores executiveSummary, keyTopics, decisionsMade, takeaways
+  status text default 'COMPLETED' not null,
+  duration integer default 0,
+  participants jsonb default '[]'::jsonb,
+  projects jsonb default '[]'::jsonb,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
@@ -54,6 +58,10 @@ create table if not exists public.decisions (
   decision_date date,
   previous_decision_id uuid references public.decisions(id) on delete set null,
   status text check (status in ('Active', 'Superseded', 'Obsolete')) default 'Active' not null,
+  reason text,
+  evidence text,
+  people jsonb default '[]'::jsonb,
+  evolution_type text check (evolution_type in ('SUPERSEDES', 'CHANGES', 'CONFIRMS', 'REVISES', null)),
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
@@ -136,6 +144,9 @@ create table if not exists public.conflicts (
   description text not null,
   previous_value text,
   current_value text,
+  previous_statement text,
+  current_statement text,
+  evidence jsonb default '[]'::jsonb,
   previous_meeting_id uuid references public.meetings(id) on delete cascade,
   current_meeting_id uuid references public.meetings(id) on delete cascade,
   severity text check (severity in ('Low', 'Medium', 'High')) not null,
@@ -177,11 +188,22 @@ create table if not exists public.audit_logs (
 );
 
 -- Schema Migration Alter statements (in case tables were already created)
+alter table public.meetings add column if not exists status text default 'COMPLETED';
+alter table public.meetings add column if not exists duration integer default 0;
+alter table public.meetings add column if not exists participants jsonb default '[]'::jsonb;
+alter table public.meetings add column if not exists projects jsonb default '[]'::jsonb;
 alter table public.decisions add column if not exists project_id text;
 alter table public.decisions add column if not exists decision_date date;
 alter table public.decisions add column if not exists previous_decision_id uuid references public.decisions(id) on delete set null;
 alter table public.decisions add column if not exists status text default 'Active';
+alter table public.decisions add column if not exists reason text;
+alter table public.decisions add column if not exists evidence text;
+alter table public.decisions add column if not exists people jsonb default '[]'::jsonb;
+alter table public.decisions add column if not exists evolution_type text;
 alter table public.conflicts add column if not exists user_id uuid references public.users(id) on delete cascade;
+alter table public.conflicts add column if not exists previous_statement text;
+alter table public.conflicts add column if not exists current_statement text;
+alter table public.conflicts add column if not exists evidence jsonb default '[]'::jsonb;
 alter table public.calendar_events add column if not exists user_id uuid references public.users(id) on delete cascade;
 
 -- =========================================================================

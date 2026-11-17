@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useMeetings } from "../context/MeetingContext";
 import {
@@ -10,7 +11,8 @@ import {
   Users,
   Activity,
   Layers,
-  AlertTriangle
+  AlertTriangle,
+  BarChart3
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -33,8 +35,14 @@ const Analytics = () => {
   const { meetings, actionItems, decisions, conflicts, nodes } = useMeetings();
 
   // Metric Computations
-  const totalDuration = useMemo(() => meetings.length * 45, [meetings]); // Mocking avg 45m per session
-  const avgDuration = useMemo(() => (meetings.length > 0 ? 45 : 0), [meetings]);
+  const totalDuration = useMemo(() => {
+    return meetings.reduce((acc, m) => acc + (m.duration || 45), 0);
+  }, [meetings]);
+
+  const avgDuration = useMemo(() => {
+    return meetings.length > 0 ? Math.round(totalDuration / meetings.length) : 0;
+  }, [meetings, totalDuration]);
+
   const taskCompletionRate = useMemo(() => {
     if (actionItems.length === 0) return 0;
     const completed = actionItems.filter(i => i.status === "Completed").length;
@@ -45,35 +53,31 @@ const Analytics = () => {
   const volumeData = useMemo(() => {
     const dates = {};
     meetings.forEach(m => {
-      const d = new Date(m.date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-      dates[d] = (dates[d] || 0) + 1;
+      const dateStr = m.date || m.created_at;
+      const d = new Date(dateStr);
+      const label = !isNaN(d.getTime())
+        ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+        : "Recent";
+      dates[label] = (dates[label] || 0) + 1;
     });
-
-    // If empty, mock standard dates
-    if (Object.keys(dates).length === 0) {
-      return [
-        { name: "Jun 10", meetings: 1 },
-        { name: "Jun 15", meetings: 2 },
-        { name: "Jun 16", meetings: 1 },
-        { name: "Jun 17", meetings: 1 }
-      ];
-    }
 
     return Object.entries(dates)
       .map(([name, count]) => ({ name, meetings: count }))
-      .reverse()
-      .slice(0, 7);
+      .slice(0, 10);
   }, [meetings]);
 
   // Chart 2: Task Workloads by Assignee
   const workloadData = useMemo(() => {
     const workloads = {};
     actionItems.forEach(item => {
-      workloads[item.assignee] = (workloads[item.assignee] || 0) + 1;
+      const name = item.assignee || "Unassigned";
+      workloads[name] = (workloads[name] || 0) + 1;
     });
 
-    if (Object.keys(workloads).length === 0) return [];
-    return Object.entries(workloads).map(([name, tasks]) => ({ name: name.split(" ")[0], tasks }));
+    return Object.entries(workloads).map(([name, tasks]) => ({
+      name: name.split(" ")[0],
+      tasks
+    }));
   }, [actionItems]);
 
   // Chart 3: Decisions by Project Distribution
@@ -82,25 +86,57 @@ const Analytics = () => {
     decisions.forEach(d => {
       const projId = d.project_id || "General";
       let projLabel = projId;
-      if (projId.startsWith("node-prj")) {
+      if (typeof projId === "string" && projId.startsWith("node-prj")) {
         const match = nodes.find(n => n.id === projId);
         projLabel = match ? match.label : "General";
       }
       counts[projLabel] = (counts[projLabel] || 0) + 1;
     });
 
-    if (Object.keys(counts).length === 0) return [];
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [decisions, nodes]);
 
-  // Chart 4: Sentiment Trend Mock Data
-  const sentimentData = [
-    { name: "Sprint 1", sentiment: 78 },
-    { name: "Sprint 2", sentiment: 82 },
-    { name: "Sprint 3", sentiment: 80 },
-    { name: "Sprint 4", sentiment: 88 },
-    { name: "Sprint 5", sentiment: 91 }
-  ];
+  // Chart 4: Action Items Breakdown by Status (Real Data)
+  const tasksStatusData = useMemo(() => {
+    const pending = actionItems.filter(i => i.status === "Pending").length;
+    const inProgress = actionItems.filter(i => i.status === "In Progress").length;
+    const completed = actionItems.filter(i => i.status === "Completed").length;
+
+    return [
+      { name: "Pending", count: pending, fill: "#888888" },
+      { name: "In Progress", count: inProgress, fill: "#a855f7" },
+      { name: "Completed", count: completed, fill: "#10b981" }
+    ];
+  }, [actionItems]);
+
+  if (meetings.length === 0) {
+    return (
+      <div className="space-y-8 max-w-6xl mx-auto pb-10">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-white">Workspace Analytics</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Diagnostic metrics compiled automatically across transcripts, decisions, and tasks.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-dashed border-white/5 p-20 text-center max-w-xl mx-auto flex flex-col items-center justify-center">
+          <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4">
+            <BarChart3 className="h-6 w-6" />
+          </div>
+          <h3 className="text-base font-bold text-white mb-1.5">Not enough data yet.</h3>
+          <p className="text-xs text-gray-500 max-w-sm mb-6 leading-relaxed">
+            Upload your first meeting to generate automated workspace metrics and productivity analytics.
+          </p>
+          <Link
+            to="/app/upload"
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-all shadow-lg"
+          >
+            Upload Meeting
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto pb-10">
@@ -157,23 +193,27 @@ const Analytics = () => {
           </div>
 
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={volumeData}>
-                <defs>
-                  <linearGradient id="colorMeetings" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="name" stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} />
-                <YAxis stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ background: "#0a0a0c", borderColor: "rgba(255, 255, 255, 0.08)", borderRadius: "10px" }}
-                  labelStyle={{ color: "#ffffff", fontWeight: "bold" }}
-                />
-                <Area type="monotone" dataKey="meetings" name="Meetings" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#colorMeetings)" />
-              </AreaChart>
-            </ResponsiveContainer>
+            {volumeData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={volumeData}>
+                  <defs>
+                    <linearGradient id="colorMeetings" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="name" stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <Tooltip
+                    contentStyle={{ background: "#0a0a0c", borderColor: "rgba(255, 255, 255, 0.08)", borderRadius: "10px" }}
+                    labelStyle={{ color: "#ffffff", fontWeight: "bold" }}
+                  />
+                  <Area type="monotone" dataKey="meetings" name="Meetings" stroke="#6366f1" strokeWidth={2} fillOpacity={1} fill="url(#colorMeetings)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-24 text-xs text-gray-500">Not enough data yet.</div>
+            )}
           </div>
         </div>
 
@@ -201,7 +241,7 @@ const Analytics = () => {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="text-center py-24 text-xs text-gray-500">No workload records found.</div>
+              <div className="text-center py-24 text-xs text-gray-500">No workload records found yet.</div>
             )}
           </div>
         </div>
@@ -211,7 +251,7 @@ const Analytics = () => {
           <div className="flex justify-between items-center mb-4">
             <div>
               <h3 className="text-xs font-bold text-white uppercase tracking-wider">Decisions Mix</h3>
-              <p className="text-[11px] text-gray-500 mt-0.5">Decisions grouped by active projects</p>
+              <p className="text-[11px] text-gray-500 mt-0.5">Decisions grouped by projects</p>
             </div>
             <Layers className="h-4.5 w-4.5 text-purple-400" />
           </div>
@@ -245,34 +285,36 @@ const Analytics = () => {
           </div>
         </div>
 
-        {/* Chart 4: Sentiment Trend */}
+        {/* Chart 4: Action Items Status Breakdown */}
         <div className="rounded-2xl border border-white/5 bg-[#08080c]/50 p-6 flex flex-col">
           <div className="flex justify-between items-center mb-6">
             <div>
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Sentiment Health Score</h3>
-              <p className="text-[11px] text-gray-500 mt-0.5">Average meeting sentiment index trend</p>
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Action Items Status</h3>
+              <p className="text-[11px] text-gray-500 mt-0.5">Task completion and progression status</p>
             </div>
             <Activity className="h-4.5 w-4.5 text-emerald-400" />
           </div>
 
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={sentimentData}>
-                <defs>
-                  <linearGradient id="colorSentiment" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="name" stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} />
-                <YAxis stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} domain={[50, 100]} />
-                <Tooltip
-                  contentStyle={{ background: "#0a0a0c", borderColor: "rgba(255, 255, 255, 0.08)", borderRadius: "10px" }}
-                  labelStyle={{ color: "#ffffff", fontWeight: "bold" }}
-                />
-                <Area type="monotone" dataKey="sentiment" name="Health Score" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorSentiment)" />
-              </AreaChart>
-            </ResponsiveContainer>
+            {actionItems.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={tasksStatusData}>
+                  <XAxis dataKey="name" stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <Tooltip
+                    cursor={{ fill: "rgba(255, 255, 255, 0.02)" }}
+                    contentStyle={{ background: "#0a0a0c", borderColor: "rgba(255, 255, 255, 0.08)", borderRadius: "10px" }}
+                  />
+                  <Bar dataKey="count" name="Tasks" radius={[6, 6, 0, 0]}>
+                    {tasksStatusData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-24 text-xs text-gray-500">No action items recorded yet.</div>
+            )}
           </div>
         </div>
       </div>

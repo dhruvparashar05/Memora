@@ -35,12 +35,22 @@ const Settings = () => {
   );
   const [defaultLanguage, setDefaultLanguage] = useState(settings.aiPreferences?.defaultLanguage || "en");
 
-  const [teamName, setTeamName] = useState(settings.workspace?.teamName || "Design & Product Team");
-  const [members, setMembers] = useState(settings.workspace?.members || [
-    { name: "David Miller", email: "david.miller@memora.ai", role: "Owner" },
-    { name: "Alice Smith", email: "alice.smith@memora.ai", role: "Member" },
-    { name: "John Doe", email: "john.doe@memora.ai", role: "Member" }
-  ]);
+  const [teamName, setTeamName] = useState(settings.workspace?.teamName || "My Workspace");
+  const [members, setMembers] = useState(() => {
+    if (settings.workspace?.members && settings.workspace.members.length > 0) {
+      return settings.workspace.members;
+    }
+    if (user) {
+      return [
+        {
+          name: user.user_metadata?.name || user.email.split("@")[0],
+          email: user.email,
+          role: "Owner"
+        }
+      ];
+    }
+    return [];
+  });
   const [newMemberEmail, setNewMemberEmail] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("Member");
 

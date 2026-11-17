@@ -48,16 +48,20 @@ export const AuthProvider = ({ children }) => {
       setIsMockMode(true);
       const savedUser = localStorage.getItem("memora_user");
       if (savedUser) {
-        setUser(JSON.parse(savedUser));
+        try {
+          const parsed = JSON.parse(savedUser);
+          // Purge legacy demo user if leftover from previous build
+          if (parsed && (parsed.id === "u-1" || parsed.email === "david.miller@memora.ai")) {
+            localStorage.removeItem("memora_user");
+            setUser(null);
+          } else {
+            setUser(parsed);
+          }
+        } catch (_) {
+          setUser(null);
+        }
       } else {
-        // Pre-fill a demo user so they don't have to log in to see the app
-        const demoUser = {
-          id: "u-1",
-          email: "david.miller@memora.ai",
-          user_metadata: { name: "David Miller" }
-        };
-        localStorage.setItem("memora_user", JSON.stringify(demoUser));
-        setUser(demoUser);
+        setUser(null);
       }
       setLoading(false);
     };
@@ -81,19 +85,28 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
       }
     } else {
-      // Mock login
+      // Local authenticated mode
       return new Promise((resolve) => {
         setTimeout(() => {
-          const mockUser = {
-            id: "u-" + Math.random().toString(36).substr(2, 9),
+          const registeredUsers = JSON.parse(localStorage.getItem("memora_accounts") || "[]");
+          const existing = registeredUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+          const userObj = existing || {
+            id: "user-" + btoa(email).replace(/[^a-zA-Z0-9]/g, "").substring(0, 16),
             email,
             user_metadata: { name: email.split("@")[0].replace(".", " ") }
           };
-          localStorage.setItem("memora_user", JSON.stringify(mockUser));
-          setUser(mockUser);
+
+          if (!existing) {
+            registeredUsers.push(userObj);
+            localStorage.setItem("memora_accounts", JSON.stringify(registeredUsers));
+          }
+
+          localStorage.setItem("memora_user", JSON.stringify(userObj));
+          setUser(userObj);
           setLoading(false);
-          resolve({ success: true, user: mockUser });
-        }, 1000);
+          resolve({ success: true, user: userObj });
+        }, 400);
       });
     }
   };
@@ -126,19 +139,25 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
       }
     } else {
-      // Mock signup
+      // Local authenticated signup
       return new Promise((resolve) => {
         setTimeout(() => {
-          const mockUser = {
-            id: "u-" + Math.random().toString(36).substr(2, 9),
+          const registeredUsers = JSON.parse(localStorage.getItem("memora_accounts") || "[]");
+          const userObj = {
+            id: "user-" + btoa(email).replace(/[^a-zA-Z0-9]/g, "").substring(0, 16),
             email,
             user_metadata: { name }
           };
-          localStorage.setItem("memora_user", JSON.stringify(mockUser));
-          setUser(mockUser);
+
+          const filtered = registeredUsers.filter(u => u.email.toLowerCase() !== email.toLowerCase());
+          filtered.push(userObj);
+          localStorage.setItem("memora_accounts", JSON.stringify(filtered));
+
+          localStorage.setItem("memora_user", JSON.stringify(userObj));
+          setUser(userObj);
           setLoading(false);
-          resolve({ success: true, user: mockUser });
-        }, 1000);
+          resolve({ success: true, user: userObj });
+        }, 400);
       });
     }
   };

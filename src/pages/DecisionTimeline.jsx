@@ -32,22 +32,37 @@ const DecisionTimeline = () => {
     return [{ id: "all", label: "All Projects" }, ...list];
   }, [nodes]);
 
+  // Safe Date formatter helper - guarantees "INVALID DATE" is impossible
+  const formatDecisionDate = (item) => {
+    const meeting = meetings.find(m => m.id === item.meeting_id);
+    const rawDate = item.decision_date || (meeting && meeting.date) || item.created_at;
+    if (!rawDate) return "Recent";
+
+    const d = new Date(rawDate);
+    if (isNaN(d.getTime())) {
+      return (meeting && meeting.date) ? meeting.date : "Recent";
+    }
+
+    return d.toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+  };
+
   // Group decisions by project and sort chronologically
   const groupedTimeline = useMemo(() => {
-    // Helper to get project label
     const getProjectName = (projId) => {
       if (!projId) return "General Decisions";
       const match = nodes.find(n => n.id === projId || n.label.toLowerCase() === projId.toLowerCase());
       return match ? match.label : "General Decisions";
     };
 
-    // Filter decisions
     const filtered = decisions.filter(d => {
       if (selectedProject === "all") return true;
       return d.project_id === selectedProject;
     });
 
-    // Group decisions
     const groups = {};
     filtered.forEach(d => {
       const projName = getProjectName(d.project_id);
@@ -62,7 +77,11 @@ const DecisionTimeline = () => {
 
     // Sort decisions in each group chronologically
     Object.keys(groups).forEach(projName => {
-      groups[projName].sort((a, b) => new Date(a.decision_date || a.created_at) - new Date(b.decision_date || b.created_at));
+      groups[projName].sort((a, b) => {
+        const dateA = new Date(a.decision_date || a.created_at || 0);
+        const dateB = new Date(b.decision_date || b.created_at || 0);
+        return dateA - dateB;
+      });
     });
 
     return groups;
@@ -78,31 +97,30 @@ const DecisionTimeline = () => {
     const prevDecision = dec.previous_decision_id ? decisions.find(d => d.id === dec.previous_decision_id) : null;
     const projectNode = nodes.find(n => n.id === dec.project_id);
 
-    // Extract attendees from meeting or nodes
-    const peopleNodeIds = nodes.filter(n => n.type === "Person").map(n => n.label);
-    const peopleInvolved = meeting 
-      ? peopleNodeIds.filter(name => meeting.transcript.toLowerCase().includes(name.toLowerCase()))
-      : [];
+    // People involved
+    let peopleInvolved = [];
+    if (dec.people && Array.isArray(dec.people) && dec.people.length > 0) {
+      peopleInvolved = dec.people;
+    } else if (meeting && meeting.participants && Array.isArray(meeting.participants)) {
+      peopleInvolved = meeting.participants.map(p => p.name || p);
+    }
 
-    // Find transcript excerpt matching decision
-    let excerpt = "";
-    if (meeting && meeting.transcript) {
+    // Source quote / evidence
+    let evidenceQuote = dec.evidence || "";
+    if (!evidenceQuote && meeting && meeting.transcript) {
       const lines = meeting.transcript.split("\n");
-      // Search for keywords from decision text
       const keywords = dec.decision.toLowerCase().split(" ").filter(w => w.length > 4);
-      const bestMatch = lines.find(line => {
-        return keywords.some(kw => line.toLowerCase().includes(kw));
-      });
-      excerpt = bestMatch || lines[Math.floor(lines.length / 2)] || "No direct quote recorded.";
+      const bestMatch = lines.find(line => keywords.some(kw => line.toLowerCase().includes(kw)));
+      evidenceQuote = bestMatch ? bestMatch.trim() : "Documented in meeting record.";
     }
 
     return {
       ...dec,
       meeting,
       prevDecision,
-      projectLabel: projectNode ? projectNode.label : "General",
-      peopleInvolved: peopleInvolved.length > 0 ? peopleInvolved : ["David Miller", "Alice Smith"],
-      excerpt
+      projectLabel: projectNode ? projectNode.label : (dec.project_id || "General"),
+      peopleInvolved,
+      evidenceQuote
     };
   }, [selectedDecisionId, decisions, meetings, nodes]);
 
@@ -117,21 +135,23 @@ const DecisionTimeline = () => {
       </div>
 
       {/* Project Filter Tags */}
-      <div className="flex flex-wrap gap-2 pb-2">
-        {projects.map(p => (
-          <button
-            key={p.id}
-            onClick={() => setSelectedProject(p.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-              selectedProject === p.id
-                ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/15"
-                : "bg-white/[0.01] border-white/5 text-gray-400 hover:border-white/10 hover:text-white"
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      {projects.length > 1 && (
+        <div className="flex flex-wrap gap-2 pb-2">
+          {projects.map(p => (
+            <button
+              key={p.id}
+              onClick={() => setSelectedProject(p.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                selectedProject === p.id
+                  ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/15"
+                  : "bg-white/[0.01] border-white/5 text-gray-400 hover:border-white/10 hover:text-white"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Timeline Layout */}
       <div className="grid lg:grid-cols-3 gap-8 relative">
@@ -153,11 +173,7 @@ const DecisionTimeline = () => {
                   {items.map((item, index) => {
                     const isSuperseded = item.status === "Superseded" || item.status === "Obsolete";
                     const isSelected = selectedDecisionId === item.id;
-                    const dateFormatted = new Date(item.decision_date || item.created_at).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric"
-                    });
+                    const dateFormatted = formatDecisionDate(item);
 
                     return (
                       <motion.div
@@ -185,13 +201,18 @@ const DecisionTimeline = () => {
                           }`}
                         ></div>
 
-                        {/* Date Label */}
+                        {/* Date & Evolution Badges */}
                         <div className="flex items-center gap-2 text-[10px] text-gray-500 font-semibold uppercase tracking-wider mb-2">
                           <Calendar className="h-3.5 w-3.5" />
                           <span>{dateFormatted}</span>
                           {isSuperseded && (
                             <span className="ml-2 px-2 py-0.5 rounded bg-neutral-900 border border-white/5 text-[9px] text-gray-400 font-bold uppercase">
                               Superseded
+                            </span>
+                          )}
+                          {item.evolution_type && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20 text-[9px] text-indigo-400 font-bold uppercase">
+                              {item.evolution_type}
                             </span>
                           )}
                         </div>
@@ -205,7 +226,7 @@ const DecisionTimeline = () => {
                         {item.previous_decision_id && (
                           <div className="mt-3 flex items-center gap-1.5 text-[10px] text-indigo-400 font-semibold">
                             <Clock className="h-3 w-3" />
-                            <span>Replaces previous decision</span>
+                            <span>Evolved from earlier decision</span>
                             <ArrowRight className="h-3 w-3" />
                           </div>
                         )}
@@ -218,8 +239,14 @@ const DecisionTimeline = () => {
           ) : (
             <div className="text-center py-20 border border-dashed border-white/5 rounded-2xl text-gray-500">
               <HelpCircle className="h-8 w-8 mx-auto text-gray-600 mb-3" />
-              <p className="text-sm font-semibold">No decisions found</p>
-              <p className="text-xs text-gray-600 mt-1">Try selecting a different project or upload a meeting to extract decisions.</p>
+              <p className="text-sm font-semibold">No decisions yet.</p>
+              <p className="text-xs text-gray-600 mt-1">Upload your first meeting to begin tracking decisions and timeline evolution.</p>
+              <Link
+                to="/app/upload"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-all shadow-lg"
+              >
+                Upload Meeting
+              </Link>
             </div>
           )}
         </div>
@@ -236,7 +263,6 @@ const DecisionTimeline = () => {
                   exit={{ opacity: 0, y: -10 }}
                   className="rounded-2xl border border-white/5 bg-[#08080c]/50 p-6 space-y-6 relative overflow-hidden backdrop-blur-xl"
                 >
-                  {/* Decorative Glow */}
                   <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl -z-10"></div>
 
                   <div className="flex justify-between items-start border-b border-white/5 pb-4">
@@ -245,7 +271,7 @@ const DecisionTimeline = () => {
                         Decision Insights
                       </span>
                       <h3 className="text-sm font-bold text-white mt-1 uppercase tracking-tight">
-                        {selectedDecisionDetails.projectLabel} Project
+                        {selectedDecisionDetails.projectLabel}
                       </h3>
                     </div>
                     <button
@@ -277,10 +303,10 @@ const DecisionTimeline = () => {
                       </div>
                       <div className="border-t border-white/5 pt-2 mt-2">
                         <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider block mb-1">
-                          Why It Changed
+                          Rationale For Evolution
                         </span>
                         <p className="text-gray-300 font-medium">
-                          {selectedDecisionDetails.why_changed || "Timeline/scope adjusted based on QA review feedback and deployment constraints."}
+                          {selectedDecisionDetails.reason || selectedDecisionDetails.why_changed || "Updated in subsequent sync discussion."}
                         </p>
                       </div>
                     </div>
@@ -302,32 +328,34 @@ const DecisionTimeline = () => {
                         </Link>
                       </div>
 
-                      {/* Excerpt */}
+                      {/* Excerpt / Evidence */}
                       <div>
                         <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1.5 flex items-center gap-1">
-                          <FileText className="h-3.5 w-3.5 text-indigo-400" /> Source Transcript Excerpt
+                          <FileText className="h-3.5 w-3.5 text-indigo-400" /> Source Evidence
                         </span>
                         <blockquote className="p-3.5 rounded-xl bg-black/30 border border-white/5 text-xs text-gray-400 italic leading-relaxed">
-                          "{selectedDecisionDetails.excerpt}"
+                          "{selectedDecisionDetails.evidenceQuote}"
                         </blockquote>
                       </div>
 
                       {/* People involved */}
-                      <div>
-                        <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-2 flex items-center gap-1">
-                          <User className="h-3.5 w-3.5 text-indigo-400" /> Stakeholders Involved
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {selectedDecisionDetails.peopleInvolved.map((name, i) => (
-                            <span
-                              key={i}
-                              className="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-white font-medium"
-                            >
-                              {name}
-                            </span>
-                          ))}
+                      {selectedDecisionDetails.peopleInvolved.length > 0 && (
+                        <div>
+                          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-2 flex items-center gap-1">
+                            <User className="h-3.5 w-3.5 text-indigo-400" /> Participants Involved
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {selectedDecisionDetails.peopleInvolved.map((name, i) => (
+                              <span
+                                key={i}
+                                className="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-white font-medium"
+                              >
+                                {name}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   )}
                 </motion.div>
